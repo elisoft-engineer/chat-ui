@@ -1,0 +1,7 @@
+node_modules
+dist
+release
+android
+package-lock.json
+src/assets/provider-marks/*.svg
+assets/*.svg

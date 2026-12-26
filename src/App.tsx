@@ -46,13 +46,20 @@ export default function App() {
       .then(async ([savedProviders, savedConversations, savedSettings]) => {
         const recoveredConversations = savedConversations.map((conversation) => ({
           ...conversation,
-          messages: conversation.messages.map((message) => message.status === 'streaming'
-            ? { ...message, status: 'stopped' as const }
-            : message),
+          messages: conversation.messages.map((message) =>
+            message.status === 'streaming' ? { ...message, status: 'stopped' as const } : message,
+          ),
         }))
-        await Promise.all(recoveredConversations
-          .filter((conversation, index) => conversation.messages.some((message, messageIndex) => message !== savedConversations[index].messages[messageIndex]))
-          .map(saveConversation))
+        await Promise.all(
+          recoveredConversations
+            .filter((conversation, index) =>
+              conversation.messages.some(
+                (message, messageIndex) =>
+                  message !== savedConversations[index].messages[messageIndex],
+              ),
+            )
+            .map(saveConversation),
+        )
         if (!mounted) return
         setProviders(savedProviders)
         setConversations(recoveredConversations)
@@ -98,14 +105,16 @@ export default function App() {
     [activeId, conversations],
   )
   const activeProvider = useMemo(
-    () => providers.find((provider) => provider.id === activeConversation?.providerId)
-      ?? providers.find((provider) => provider.id === settings.preferredProviderId)
-      ?? providers[0]
-      ?? null,
+    () =>
+      providers.find((provider) => provider.id === activeConversation?.providerId) ??
+      providers.find((provider) => provider.id === settings.preferredProviderId) ??
+      providers[0] ??
+      null,
     [activeConversation?.providerId, providers, settings.preferredProviderId],
   )
   const prefersReducedMotion = useReducedMotion()
-  const reduceMotion = settings.motion === 'reduced' || (settings.motion === 'system' && Boolean(prefersReducedMotion))
+  const reduceMotion =
+    settings.motion === 'reduced' || (settings.motion === 'system' && Boolean(prefersReducedMotion))
 
   function navigate(nextPage: AppPage) {
     setPage(nextPage)
@@ -113,9 +122,11 @@ export default function App() {
   }
 
   function patchConversation(id: string, patch: Partial<Conversation>) {
-    setConversations((current) => current
-      .map((item) => (item.id === id ? { ...item, ...patch } : item))
-      .sort((a, b) => b.updatedAt - a.updatedAt))
+    setConversations((current) =>
+      current
+        .map((item) => (item.id === id ? { ...item, ...patch } : item))
+        .sort((a, b) => b.updatedAt - a.updatedAt),
+    )
   }
 
   async function createConversation() {
@@ -123,7 +134,8 @@ export default function App() {
       navigate('models')
       return
     }
-    const provider = providers.find((item) => item.id === settings.preferredProviderId) ?? providers[0]
+    const provider =
+      providers.find((item) => item.id === settings.preferredProviderId) ?? providers[0]
     const now = Date.now()
     const conversation: Conversation = {
       id: makeId(),
@@ -168,7 +180,12 @@ export default function App() {
     if (!activeConversation) return
     const provider = providers.find((item) => item.id === providerId)
     if (!provider) return
-    const updated = { ...activeConversation, providerId, model: provider.model, updatedAt: Date.now() }
+    const updated = {
+      ...activeConversation,
+      providerId,
+      model: provider.model,
+      updatedAt: Date.now(),
+    }
     patchConversation(updated.id, updated)
     await saveConversation(updated)
   }
@@ -200,10 +217,17 @@ export default function App() {
       setConversations((current) => [conversation, ...current])
     }
     const userMessage: ChatMessage = { id: makeId(), role: 'user', content: text, createdAt: now }
-    const assistantMessage: ChatMessage = { id: makeId(), role: 'assistant', content: '', createdAt: now, status: 'streaming' }
-    const title = conversation.messages.length === 0
-      ? text.replace(/\s+/g, ' ').slice(0, 52) || 'New chat'
-      : conversation.title
+    const assistantMessage: ChatMessage = {
+      id: makeId(),
+      role: 'assistant',
+      content: '',
+      createdAt: now,
+      status: 'streaming',
+    }
+    const title =
+      conversation.messages.length === 0
+        ? text.replace(/\s+/g, ' ').slice(0, 52) || 'New chat'
+        : conversation.title
     const nextConversation: Conversation = {
       ...conversation,
       title,
@@ -221,27 +245,42 @@ export default function App() {
 
     try {
       await saveConversation(nextConversation)
-      await streamReply(activeProvider, [...conversation.messages, userMessage], controller.signal, (delta) => {
-        accumulated += delta
-        setConversations((current) => current.map((item) => {
-          if (item.id !== nextConversation.id) return item
-          return {
-            ...item,
-            messages: item.messages.map((message) => message.id === assistantMessage.id
-              ? { ...message, content: message.content + delta }
-              : message),
-          }
-        }))
-      })
-      const completedAssistant: ChatMessage = { ...assistantMessage, content: accumulated, status: undefined }
+      await streamReply(
+        activeProvider,
+        [...conversation.messages, userMessage],
+        controller.signal,
+        (delta) => {
+          accumulated += delta
+          setConversations((current) =>
+            current.map((item) => {
+              if (item.id !== nextConversation.id) return item
+              return {
+                ...item,
+                messages: item.messages.map((message) =>
+                  message.id === assistantMessage.id
+                    ? { ...message, content: message.content + delta }
+                    : message,
+                ),
+              }
+            }),
+          )
+        },
+      )
+      const completedAssistant: ChatMessage = {
+        ...assistantMessage,
+        content: accumulated,
+        status: undefined,
+      }
       const finished = {
         ...nextConversation,
-        messages: nextConversation.messages.map((message) => message.id === assistantMessage.id
-          ? completedAssistant
-          : message),
+        messages: nextConversation.messages.map((message) =>
+          message.id === assistantMessage.id ? completedAssistant : message,
+        ),
         updatedAt: Date.now(),
       }
-      setConversations((current) => current.map((item) => item.id === finished.id ? finished : item))
+      setConversations((current) =>
+        current.map((item) => (item.id === finished.id ? finished : item)),
+      )
       await saveConversation(finished)
     } catch (cause) {
       const isAborted = controller.signal.aborted
@@ -255,9 +294,11 @@ export default function App() {
       const failed: Conversation = {
         ...nextConversation,
         updatedAt: Date.now(),
-        messages: nextConversation.messages.map((candidate) => candidate.id === assistantMessage.id ? failedAssistant : candidate),
+        messages: nextConversation.messages.map((candidate) =>
+          candidate.id === assistantMessage.id ? failedAssistant : candidate,
+        ),
       }
-      setConversations((current) => current.map((item) => item.id === failed.id ? failed : item))
+      setConversations((current) => current.map((item) => (item.id === failed.id ? failed : item)))
       await saveConversation(failed)
     } finally {
       abortRef.current = null
@@ -274,7 +315,9 @@ export default function App() {
     await saveProvider(provider)
     setProviders((current) => {
       const hasProfile = current.some((item) => item.id === provider.id)
-      return hasProfile ? current.map((item) => item.id === provider.id ? provider : item) : [provider, ...current]
+      return hasProfile
+        ? current.map((item) => (item.id === provider.id ? provider : item))
+        : [provider, ...current]
     })
     if (!providers.some((item) => item.id === settings.preferredProviderId)) {
       await persistSettings({ ...settings, preferredProviderId: provider.id })
@@ -292,7 +335,13 @@ export default function App() {
   }
 
   async function clearHistory() {
-    if (!conversations.length || !window.confirm('Delete all saved conversations from this browser? Endpoint profiles will stay.')) return
+    if (
+      !conversations.length ||
+      !window.confirm(
+        'Delete all saved conversations from this browser? Endpoint profiles will stay.',
+      )
+    )
+      return
     await clearConversations()
     setConversations([])
     setActiveId(null)
@@ -303,7 +352,10 @@ export default function App() {
   }
 
   return (
-    <div className={`app-shell quality-${settings.visualQuality} motion-${settings.motion} ${!settings.ambientEffects ? 'effects-off' : ''}`} data-theme={settings.theme}>
+    <div
+      className={`app-shell quality-${settings.visualQuality} motion-${settings.motion} ${!settings.ambientEffects ? 'effects-off' : ''}`}
+      data-theme={settings.theme}
+    >
       <Sidebar
         page={page}
         sidebarOpen={sidebarOpen}
@@ -324,18 +376,79 @@ export default function App() {
 
       <main className="main-panel">
         <header className="topbar">
-          <button className="icon-button mobile-menu" aria-label="Open sidebar" aria-controls="primary-sidebar" aria-expanded={sidebarOpen} onClick={() => setSidebarOpen(true)}>☰</button>
+          <button
+            className="icon-button mobile-menu"
+            aria-label="Open sidebar"
+            aria-controls="primary-sidebar"
+            aria-expanded={sidebarOpen}
+            onClick={() => setSidebarOpen(true)}
+          >
+            ☰
+          </button>
           <div className="topbar-actions">
-            <span className="local-badge"><span /> LOCAL DATA</span>
-            <button className="icon-button top-more" aria-label="Settings" onClick={() => navigate('settings')}>⚙</button>
+            <span className="local-badge">
+              <span /> LOCAL DATA
+            </span>
+            <button
+              className="icon-button top-more"
+              aria-label="Settings"
+              onClick={() => navigate('settings')}
+            >
+              ⚙
+            </button>
           </div>
         </header>
 
-        {error && <div className="notice" role="alert"><span className="notice-mark" aria-hidden="true">!</span><div><strong>Action needed</strong><span>{error}</span></div><button onClick={() => setError('')} aria-label="Dismiss message">×</button></div>}
+        {error && (
+          <div className="notice" role="alert">
+            <span className="notice-mark" aria-hidden="true">
+              !
+            </span>
+            <div>
+              <strong>Action needed</strong>
+              <span>{error}</span>
+            </div>
+            <button onClick={() => setError('')} aria-label="Dismiss message">
+              ×
+            </button>
+          </div>
+        )}
 
-        {page === 'models' && <ModelsView providers={providers} activeProviderId={activeProvider?.id} preferredProviderId={settings.preferredProviderId} onUse={useProvider} onSave={saveProviderProfile} onDelete={deleteProviderProfile} />}
-        {page === 'settings' && <SettingsView settings={settings} conversationCount={conversations.length} providerCount={providers.length} onUpdate={(next) => void persistSettings(next)} onClearHistory={clearHistory} />}
-        {page === 'chat' && <ChatView activeConversation={activeConversation} activeProvider={activeProvider} providers={providers} settings={settings} loading={loading} busy={busy} draft={draft} reduceMotion={reduceMotion} onDraftChange={setDraft} onSubmit={(event) => void submitMessage(event)} onStop={stopGeneration} onOpenModels={() => navigate('models')} />}
+        {page === 'models' && (
+          <ModelsView
+            providers={providers}
+            activeProviderId={activeProvider?.id}
+            preferredProviderId={settings.preferredProviderId}
+            onUse={useProvider}
+            onSave={saveProviderProfile}
+            onDelete={deleteProviderProfile}
+          />
+        )}
+        {page === 'settings' && (
+          <SettingsView
+            settings={settings}
+            conversationCount={conversations.length}
+            providerCount={providers.length}
+            onUpdate={(next) => void persistSettings(next)}
+            onClearHistory={clearHistory}
+          />
+        )}
+        {page === 'chat' && (
+          <ChatView
+            activeConversation={activeConversation}
+            activeProvider={activeProvider}
+            providers={providers}
+            settings={settings}
+            loading={loading}
+            busy={busy}
+            draft={draft}
+            reduceMotion={reduceMotion}
+            onDraftChange={setDraft}
+            onSubmit={(event) => void submitMessage(event)}
+            onStop={stopGeneration}
+            onOpenModels={() => navigate('models')}
+          />
+        )}
       </main>
     </div>
   )

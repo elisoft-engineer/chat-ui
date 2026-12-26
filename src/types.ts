@@ -1,4 +1,12 @@
-export type ProviderKind = 'openai' | 'openai-compatible' | 'openrouter' | 'anthropic' | 'gemini' | 'groq' | 'mistral' | 'deepseek'
+export type ProviderKind =
+  | 'openai'
+  | 'openai-compatible'
+  | 'openrouter'
+  | 'anthropic'
+  | 'gemini'
+  | 'groq'
+  | 'mistral'
+  | 'deepseek'
 export type MessageRole = 'user' | 'assistant' | 'system'
 export type VisualQuality = 'auto' | 'low' | 'balanced' | 'high'
 export type MotionPreference = 'system' | 'reduced' | 'full'

@@ -20,8 +20,10 @@ function database(): Promise<IDBDatabase> {
         db.createObjectStore(SETTINGS, { keyPath: 'key' })
       }
       request.onsuccess = () => resolve(request.result)
-      request.onerror = () => reject(request.error ?? new Error('Could not open local chat storage.'))
-      request.onblocked = () => reject(new Error('Close other Chat UI tabs to finish updating local storage.'))
+      request.onerror = () =>
+        reject(request.error ?? new Error('Could not open local chat storage.'))
+      request.onblocked = () =>
+        reject(new Error('Close other Chat UI tabs to finish updating local storage.'))
     })
   }
   return databasePromise
@@ -51,18 +53,24 @@ export async function removeProvider(id: string): Promise<void> {
 
 export async function listConversations(): Promise<Conversation[]> {
   const db = await database()
-  const rows = await requestResult<Conversation[]>(db.transaction(CONVERSATIONS, 'readonly').objectStore(CONVERSATIONS).getAll())
+  const rows = await requestResult<Conversation[]>(
+    db.transaction(CONVERSATIONS, 'readonly').objectStore(CONVERSATIONS).getAll(),
+  )
   return rows.sort((a, b) => b.updatedAt - a.updatedAt)
 }
 
 export async function saveConversation(conversation: Conversation): Promise<void> {
   const db = await database()
-  await requestResult(db.transaction(CONVERSATIONS, 'readwrite').objectStore(CONVERSATIONS).put(conversation))
+  await requestResult(
+    db.transaction(CONVERSATIONS, 'readwrite').objectStore(CONVERSATIONS).put(conversation),
+  )
 }
 
 export async function removeConversation(id: string): Promise<void> {
   const db = await database()
-  await requestResult(db.transaction(CONVERSATIONS, 'readwrite').objectStore(CONVERSATIONS).delete(id))
+  await requestResult(
+    db.transaction(CONVERSATIONS, 'readwrite').objectStore(CONVERSATIONS).delete(id),
+  )
 }
 
 export async function clearConversations(): Promise<void> {
@@ -80,5 +88,10 @@ export async function loadSettings(): Promise<AppSettings> {
 
 export async function saveSettings(settings: AppSettings): Promise<void> {
   const db = await database()
-  await requestResult(db.transaction(SETTINGS, 'readwrite').objectStore(SETTINGS).put({ key: 'app', value: settings }))
+  await requestResult(
+    db
+      .transaction(SETTINGS, 'readwrite')
+      .objectStore(SETTINGS)
+      .put({ key: 'app', value: settings }),
+  )
 }

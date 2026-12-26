@@ -14,7 +14,12 @@ function CodeBlock({ children }: { children?: ReactNode }) {
     ? children.props.className?.match(/(?:^|\s)language-([^\s]+)/)?.[1]
     : undefined
 
-  useEffect(() => () => { if (timer.current) clearTimeout(timer.current) }, [])
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current)
+    },
+    [],
+  )
 
   async function copyCode() {
     try {
@@ -27,23 +32,52 @@ function CodeBlock({ children }: { children?: ReactNode }) {
     timer.current = setTimeout(() => setCopyState('idle'), 2200)
   }
 
-  return <div className="code-block">
-    <div className="code-header"><span>{language ?? 'Code'}</span>
-      <button type="button" onClick={() => void copyCode()} aria-label="Copy code" aria-live="polite">{copyState === 'copied' ? 'Copied' : copyState === 'failed' ? 'Copy failed' : 'Copy'}</button>
+  return (
+    <div className="code-block">
+      <div className="code-header">
+        <span>{language ?? 'Code'}</span>
+        <button
+          type="button"
+          onClick={() => void copyCode()}
+          aria-label="Copy code"
+          aria-live="polite"
+        >
+          {copyState === 'copied' ? 'Copied' : copyState === 'failed' ? 'Copy failed' : 'Copy'}
+        </button>
+      </div>
+      <pre ref={pre}>{children}</pre>
     </div>
-    <pre ref={pre}>{children}</pre>
-  </div>
+  )
 }
 
 const components: Components = {
   pre: ({ children }) => <CodeBlock>{children}</CodeBlock>,
-  table: ({ children }) => <div className="markdown-table"><table>{children}</table></div>,
-  a: ({ href, children }) => <a href={href} {...(href && /^https?:\/\//i.test(href) ? { target: '_blank', rel: 'noreferrer' } : {})}>{children}</a>,
+  table: ({ children }) => (
+    <div className="markdown-table">
+      <table>{children}</table>
+    </div>
+  ),
+  a: ({ href, children }) => (
+    <a
+      href={href}
+      {...(href && /^https?:\/\//i.test(href) ? { target: '_blank', rel: 'noreferrer' } : {})}
+    >
+      {children}
+    </a>
+  ),
   img: ({ src, alt }) => <img src={src} alt={alt ?? ''} loading="lazy" />,
 }
 
 export default function MarkdownMessage({ content }: { content: string }) {
-  return <div className="message-text markdown-body">
-    <ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex, [rehypeHighlight, { ignoreMissing: true }]]} components={components}>{content}</ReactMarkdown>
-  </div>
+  return (
+    <div className="message-text markdown-body">
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm, remarkMath]}
+        rehypePlugins={[rehypeKatex, [rehypeHighlight, { ignoreMissing: true }]]}
+        components={components}
+      >
+        {content}
+      </ReactMarkdown>
+    </div>
+  )
 }

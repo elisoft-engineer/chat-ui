@@ -31,14 +31,38 @@ export default function GlobeFallback({ quality, theme }: GlobeFallbackProps) {
     }
     return result
   }, [count])
-  const dark = theme === 'dark' || (theme === 'system' && !window.matchMedia('(prefers-color-scheme: light)').matches)
+  const dark =
+    theme === 'dark' ||
+    (theme === 'system' && !window.matchMedia('(prefers-color-scheme: light)').matches)
   const ink = dark ? '#ffc19b' : '#b43d23'
   const rim = dark ? '#55574c' : '#c8c4b8'
 
   return (
-    <svg className="static-globe" viewBox="0 0 240 216" role="img" aria-label="A globe made from plotted points">
-      <circle cx="120" cy="108" r="80" fill="none" stroke={rim} strokeOpacity=".11" strokeWidth=".8" />
-      {dots.map((dot, index) => <circle key={index} cx={dot.x} cy={dot.y} r={dot.radius} fill={ink} fillOpacity={dot.opacity} />)}
+    <svg
+      className="static-globe"
+      viewBox="0 0 240 216"
+      role="img"
+      aria-label="A globe made from plotted points"
+    >
+      <circle
+        cx="120"
+        cy="108"
+        r="80"
+        fill="none"
+        stroke={rim}
+        strokeOpacity=".11"
+        strokeWidth=".8"
+      />
+      {dots.map((dot, index) => (
+        <circle
+          key={index}
+          cx={dot.x}
+          cy={dot.y}
+          r={dot.radius}
+          fill={ink}
+          fillOpacity={dot.opacity}
+        />
+      ))}
     </svg>
   )
 }

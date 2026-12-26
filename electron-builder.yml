@@ -1,0 +1,31 @@
+appId: com.elkanamaina.chatui
+productName: Chat UI
+copyright: Copyright © 2026 Elkana Maina
+artifactName: chat-ui-${version}-${os}-${arch}.${ext}
+directories:
+  output: release
+  buildResources: assets
+files:
+  - dist/**/*
+  - electron/**/*
+  - assets/icon.png
+  - package.json
+  - LICENSE
+linux:
+  syncDesktopName: true
+  target:
+    - deb
+  icon: assets/icon.png
+  category: Utility
+  synopsis: Local-first chat for AI model endpoints
+  description: A local-first chat workspace for configurable AI model endpoints.
+  maintainer: Elkana Maina
+win:
+  target:
+    - msi
+  icon: assets/icon.ico
+msi:
+  oneClick: true
+  shortcutName: Chat UI
+  createDesktopShortcut: true
+  createStartMenuShortcut: true

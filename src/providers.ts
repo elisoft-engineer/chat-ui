@@ -25,7 +25,9 @@ export function usesOpenAiCompatibleApi(kind: ProviderProfile['kind']): boolean 
 }
 
 export function hasPublicModelCatalog(provider: ProviderProfile): boolean {
-  return provider.kind === 'openrouter' && baseUrl(provider.baseUrl) === 'https://openrouter.ai/api/v1'
+  return (
+    provider.kind === 'openrouter' && baseUrl(provider.baseUrl) === 'https://openrouter.ai/api/v1'
+  )
 }
 
 function anthropicUrl(provider: ProviderProfile, path: 'models' | 'messages'): string {
@@ -68,13 +70,19 @@ function modelListUrl(provider: ProviderProfile): string {
   return `${base}/models`
 }
 
-async function getModelPayload(url: string, headers: Record<string, string>, signal: AbortSignal): Promise<unknown> {
+async function getModelPayload(
+  url: string,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+): Promise<unknown> {
   let response: Response
   try {
     response = await fetch(url, { method: 'GET', headers, signal })
   } catch (error) {
     if (signal.aborted) throw error
-    throw new Error('Could not reach the model list. Check the URL, API key, network, and whether the endpoint allows browser requests (CORS).')
+    throw new Error(
+      'Could not reach the model list. Check the URL, API key, network, and whether the endpoint allows browser requests (CORS).',
+    )
   }
   if (!response.ok) throw responseError(response.status, await response.text())
   try {
@@ -84,7 +92,10 @@ async function getModelPayload(url: string, headers: Record<string, string>, sig
   }
 }
 
-export async function discoverModels(provider: ProviderProfile, signal: AbortSignal): Promise<ModelOption[]> {
+export async function discoverModels(
+  provider: ProviderProfile,
+  signal: AbortSignal,
+): Promise<ModelOption[]> {
   const headers: Record<string, string> = {}
   if (provider.kind === 'gemini') {
     if (provider.apiKey.trim()) headers['x-goog-api-key'] = provider.apiKey.trim()
@@ -105,11 +116,15 @@ export async function discoverModels(provider: ProviderProfile, signal: AbortSig
     for (let page = 0; page < 20; page += 1) {
       const separator = url.includes('?') ? '&' : '?'
       const pageUrl = `${url}${separator}pageSize=1000${pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : ''}`
-      const pagePayload = await getModelPayload(pageUrl, headers, signal) as { models?: unknown; nextPageToken?: unknown }
+      const pagePayload = (await getModelPayload(pageUrl, headers, signal)) as {
+        models?: unknown
+        nextPageToken?: unknown
+      }
       if (Array.isArray(pagePayload.models)) models.push(...pagePayload.models)
       if (typeof pagePayload.nextPageToken !== 'string' || !pagePayload.nextPageToken) break
       pageToken = pagePayload.nextPageToken
-      if (page === 19) throw new Error('The provider returned too many model pages. Try again later.')
+      if (page === 19)
+        throw new Error('The provider returned too many model pages. Try again later.')
     }
     payload = { models }
   } else if (provider.kind === 'anthropic') {
@@ -119,9 +134,18 @@ export async function discoverModels(provider: ProviderProfile, signal: AbortSig
     for (let page = 0; page < 10; page += 1) {
       const separator = url.includes('?') ? '&' : '?'
       const pageUrl = `${url}${separator}limit=1000${afterId ? `&after_id=${encodeURIComponent(afterId)}` : ''}`
-      const pagePayload = await getModelPayload(pageUrl, headers, signal) as { data?: unknown; has_more?: unknown; last_id?: unknown }
+      const pagePayload = (await getModelPayload(pageUrl, headers, signal)) as {
+        data?: unknown
+        has_more?: unknown
+        last_id?: unknown
+      }
       if (Array.isArray(pagePayload.data)) models.push(...pagePayload.data)
-      if (pagePayload.has_more !== true || typeof pagePayload.last_id !== 'string' || !pagePayload.last_id) break
+      if (
+        pagePayload.has_more !== true ||
+        typeof pagePayload.last_id !== 'string' ||
+        !pagePayload.last_id
+      )
+        break
       afterId = pagePayload.last_id
       if (page === 9) throw new Error('The model list has too many pages to load at once.')
     }
@@ -131,34 +155,62 @@ export async function discoverModels(provider: ProviderProfile, signal: AbortSig
   }
 
   if (provider.kind === 'gemini') {
-    const models = (payload as { models?: Array<{ name?: unknown; baseModelId?: unknown; displayName?: unknown; supportedGenerationMethods?: unknown }> }).models ?? []
+    const models =
+      (
+        payload as {
+          models?: Array<{
+            name?: unknown
+            baseModelId?: unknown
+            displayName?: unknown
+            supportedGenerationMethods?: unknown
+          }>
+        }
+      ).models ?? []
     const usable = models.filter((model) => {
       const methods = model.supportedGenerationMethods
       return !Array.isArray(methods) || methods.includes('generateContent')
     })
     const unique = new Map<string, ModelOption>()
     for (const model of usable) {
-      const id = typeof model.baseModelId === 'string' && model.baseModelId
-        ? model.baseModelId
-        : typeof model.name === 'string' ? model.name.replace(/^models\//, '') : ''
+      const id =
+        typeof model.baseModelId === 'string' && model.baseModelId
+          ? model.baseModelId
+          : typeof model.name === 'string'
+            ? model.name.replace(/^models\//, '')
+            : ''
       if (!id || unique.has(id)) continue
-      unique.set(id, { id, label: typeof model.displayName === 'string' && model.displayName.trim() ? model.displayName : id })
+      unique.set(id, {
+        id,
+        label:
+          typeof model.displayName === 'string' && model.displayName.trim()
+            ? model.displayName
+            : id,
+      })
     }
     return [...unique.values()]
   }
 
-  const list = Array.isArray(payload)
-    ? payload
-    : (payload as { data?: unknown }).data
+  const list = Array.isArray(payload) ? payload : (payload as { data?: unknown }).data
   if (!Array.isArray(list)) throw new Error('This endpoint returned an unfamiliar model list.')
   return list.flatMap((entry) => {
     if (!entry || typeof entry !== 'object') return []
-    const model = entry as { id?: unknown; name?: unknown; display_name?: unknown; displayName?: unknown }
-    const id = typeof model.id === 'string' ? model.id : typeof model.name === 'string' ? model.name : ''
+    const model = entry as {
+      id?: unknown
+      name?: unknown
+      display_name?: unknown
+      displayName?: unknown
+    }
+    const id =
+      typeof model.id === 'string' ? model.id : typeof model.name === 'string' ? model.name : ''
     if (!id) return []
-    const label = typeof model.display_name === 'string' ? model.display_name
-      : typeof model.displayName === 'string' ? model.displayName
-        : typeof model.name === 'string' && model.name !== id ? model.name : id
+    const label =
+      typeof model.display_name === 'string'
+        ? model.display_name
+        : typeof model.displayName === 'string'
+          ? model.displayName
+          : typeof model.name === 'string' && model.name !== id
+            ? model.name
+            : id
     return [{ id, label }]
   })
 }
@@ -211,7 +263,10 @@ async function* serverSentEvents(response: Response): AsyncGenerator<string> {
   }
 }
 
-export async function testConnection(provider: ProviderProfile, signal: AbortSignal): Promise<void> {
+export async function testConnection(
+  provider: ProviderProfile,
+  signal: AbortSignal,
+): Promise<void> {
   const options = parseJsonObject(provider.optionsJson, 'Request options')
   const headers: Record<string, string> = { 'Content-Type': 'application/json' }
   let url: string
@@ -219,9 +274,12 @@ export async function testConnection(provider: ProviderProfile, signal: AbortSig
 
   if (provider.kind === 'gemini') {
     if (provider.apiKey.trim()) headers['x-goog-api-key'] = provider.apiKey.trim()
-    const generationConfig = options.generationConfig && typeof options.generationConfig === 'object' && !Array.isArray(options.generationConfig)
-      ? options.generationConfig as Record<string, unknown>
-      : {}
+    const generationConfig =
+      options.generationConfig &&
+      typeof options.generationConfig === 'object' &&
+      !Array.isArray(options.generationConfig)
+        ? (options.generationConfig as Record<string, unknown>)
+        : {}
     url = geminiTestUrl(provider)
     body = {
       ...options,
@@ -257,7 +315,9 @@ export async function testConnection(provider: ProviderProfile, signal: AbortSig
     response = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body), signal })
   } catch (error) {
     if (signal.aborted) throw error
-    throw new Error('Could not reach this endpoint. Check the URL, network, and whether it allows browser requests (CORS).')
+    throw new Error(
+      'Could not reach this endpoint. Check the URL, network, and whether it allows browser requests (CORS).',
+    )
   }
   if (!response.ok) throw responseError(response.status, await response.text())
   try {
@@ -269,7 +329,9 @@ export async function testConnection(provider: ProviderProfile, signal: AbortSig
 
 function getGeminiText(payload: unknown): string {
   if (!payload || typeof payload !== 'object') return ''
-  const candidates = (payload as { candidates?: Array<{ content?: { parts?: Array<{ text?: unknown }> } }> }).candidates
+  const candidates = (
+    payload as { candidates?: Array<{ content?: { parts?: Array<{ text?: unknown }> } }> }
+  ).candidates
   return (candidates?.[0]?.content?.parts ?? [])
     .map((part) => (typeof part.text === 'string' ? part.text : ''))
     .join('')
@@ -287,7 +349,8 @@ export async function streamReply(
   let body: Record<string, unknown>
 
   if (provider.kind === 'gemini') {
-    const systemText = messages.filter((message) => message.role === 'system' && message.content.trim())
+    const systemText = messages
+      .filter((message) => message.role === 'system' && message.content.trim())
       .map((message) => message.content)
       .join('\n\n')
     const contents = messages
@@ -304,7 +367,8 @@ export async function streamReply(
       ...options,
     }
   } else if (provider.kind === 'anthropic') {
-    const systemText = messages.filter((message) => message.role === 'system' && message.content.trim())
+    const systemText = messages
+      .filter((message) => message.role === 'system' && message.content.trim())
       .map((message) => message.content)
       .join('\n\n')
     headers['x-api-key'] = provider.apiKey.trim()
@@ -316,11 +380,16 @@ export async function streamReply(
       model: provider.model.trim(),
       max_tokens: typeof options.max_tokens === 'number' ? options.max_tokens : 1024,
       ...(systemText ? { system: systemText } : {}),
-      messages: messages.filter((message) => message.role !== 'system').map(({ role, content }) => ({ role, content })),
+      messages: messages
+        .filter((message) => message.role !== 'system')
+        .map(({ role, content }) => ({ role, content })),
       stream: true,
     }
   } else {
-    headers = { ...headers, ...parseJsonObject(provider.headersJson, 'Custom headers') as Record<string, string> }
+    headers = {
+      ...headers,
+      ...(parseJsonObject(provider.headersJson, 'Custom headers') as Record<string, string>),
+    }
     if (provider.apiKey.trim()) headers.Authorization = `Bearer ${provider.apiKey.trim()}`
     url = openAiUrl(provider)
     body = {
@@ -341,7 +410,9 @@ export async function streamReply(
     })
   } catch (error) {
     if (signal.aborted) throw error
-    throw new Error('Could not reach this endpoint. Check the URL, network, and whether the provider allows browser requests (CORS).')
+    throw new Error(
+      'Could not reach this endpoint. Check the URL, network, and whether the provider allows browser requests (CORS).',
+    )
   }
 
   if (!response.ok) throw responseError(response.status, await response.text())
@@ -357,9 +428,23 @@ export async function streamReply(
       const delta = getGeminiText(payload)
       if (delta) onText(delta)
     } else if (provider.kind === 'anthropic') {
-      const event = payload as { type?: string; delta?: { type?: string; text?: unknown }; error?: { message?: unknown } }
-      if (event.type === 'error') throw new Error(typeof event.error?.message === 'string' ? event.error.message : 'Anthropic returned a streaming error.')
-      if (event.type === 'content_block_delta' && event.delta?.type === 'text_delta' && typeof event.delta.text === 'string') onText(event.delta.text)
+      const event = payload as {
+        type?: string
+        delta?: { type?: string; text?: unknown }
+        error?: { message?: unknown }
+      }
+      if (event.type === 'error')
+        throw new Error(
+          typeof event.error?.message === 'string'
+            ? event.error.message
+            : 'Anthropic returned a streaming error.',
+        )
+      if (
+        event.type === 'content_block_delta' &&
+        event.delta?.type === 'text_delta' &&
+        typeof event.delta.text === 'string'
+      )
+        onText(event.delta.text)
       if (event.type === 'message_stop') break
     } else {
       const choices = (payload as { choices?: Array<{ delta?: { content?: unknown } }> }).choices

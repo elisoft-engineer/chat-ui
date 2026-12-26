@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { discoverModels, hasPublicModelCatalog, providerDefaults, testConnection, usesOpenAiCompatibleApi } from '../providers'
+import {
+  discoverModels,
+  hasPublicModelCatalog,
+  providerDefaults,
+  testConnection,
+  usesOpenAiCompatibleApi,
+} from '../providers'
 import type { ModelOption, ProviderKind, ProviderProfile } from '../types'
 import ModelPicker from './ModelPicker'
 import Spinner from './Spinner'
@@ -35,7 +41,14 @@ function blankProvider(kind: ProviderKind = 'openai'): ProviderProfile {
 }
 
 function fingerprint(provider: ProviderProfile): string {
-  return JSON.stringify([provider.kind, provider.baseUrl, provider.model, provider.apiKey, provider.headersJson, provider.optionsJson])
+  return JSON.stringify([
+    provider.kind,
+    provider.baseUrl,
+    provider.model,
+    provider.apiKey,
+    provider.headersJson,
+    provider.optionsJson,
+  ])
 }
 
 function modelsPerPage(): number {
@@ -45,7 +58,14 @@ function modelsPerPage(): number {
   return 4
 }
 
-export default function ModelsView({ providers, activeProviderId, preferredProviderId, onUse, onSave, onDelete }: ModelsViewProps) {
+export default function ModelsView({
+  providers,
+  activeProviderId,
+  preferredProviderId,
+  onUse,
+  onSave,
+  onDelete,
+}: ModelsViewProps) {
   const [draft, setDraft] = useState<ProviderProfile | null>(null)
   const [tab, setTab] = useState<ProviderTab>('connection')
   const [options, setOptions] = useState<ModelOption[]>([])
@@ -144,8 +164,9 @@ export default function ModelsView({ providers, activeProviderId, preferredProvi
       setOptions([...found].sort((a, b) => a.label.localeCompare(b.label)))
       setDraft((current) => {
         if (!current) return current
-        const selected = found.find((option) => option.id === current.model)
-          ?? (!manualModeRef.current && found.length === 1 ? found[0] : undefined)
+        const selected =
+          found.find((option) => option.id === current.model) ??
+          (!manualModeRef.current && found.length === 1 ? found[0] : undefined)
         if (!selected && manualModeRef.current) return current
         return { ...current, model: selected?.id ?? '', modelLabel: selected?.label ?? '' }
       })
@@ -157,7 +178,11 @@ export default function ModelsView({ providers, activeProviderId, preferredProvi
       if (controller.signal.aborted) return
       setOptions([])
       setFindError(true)
-      setFindMessage(cause instanceof Error ? cause.message : 'Could not load models. You can enter a model name manually.')
+      setFindMessage(
+        cause instanceof Error
+          ? cause.message
+          : 'Could not load models. You can enter a model name manually.',
+      )
     } finally {
       if (listAbort.current === controller) {
         listAbort.current = null
@@ -206,8 +231,10 @@ export default function ModelsView({ providers, activeProviderId, preferredProvi
     try {
       const headers = JSON.parse(draft.headersJson || '{}') as unknown
       const requestOptions = JSON.parse(draft.optionsJson || '{}') as unknown
-      if (!headers || Array.isArray(headers) || typeof headers !== 'object') throw new Error('Custom headers must be a JSON object.')
-      if (!requestOptions || Array.isArray(requestOptions) || typeof requestOptions !== 'object') throw new Error('Request options must be a JSON object.')
+      if (!headers || Array.isArray(headers) || typeof headers !== 'object')
+        throw new Error('Custom headers must be a JSON object.')
+      if (!requestOptions || Array.isArray(requestOptions) || typeof requestOptions !== 'object')
+        throw new Error('Request options must be a JSON object.')
       const saved: ProviderProfile = {
         ...draft,
         name: draft.name.trim(),
@@ -216,7 +243,8 @@ export default function ModelsView({ providers, activeProviderId, preferredProvi
         modelLabel: draft.modelLabel?.trim() || draft.model.trim(),
         updatedAt: Date.now(),
       }
-      if (!saved.name || !saved.baseUrl || !saved.model) throw new Error('Name, base URL, and model are required.')
+      if (!saved.name || !saved.baseUrl || !saved.model)
+        throw new Error('Name, base URL, and model are required.')
       setSaving(true)
       await onSave(saved)
       closeEditor()
@@ -229,7 +257,12 @@ export default function ModelsView({ providers, activeProviderId, preferredProvi
 
   async function removeDraft() {
     if (!draft || !providers.some((provider) => provider.id === draft.id)) return
-    if (!window.confirm(`Remove the “${draft.name}” connection? Existing chat history will stay here.`)) return
+    if (
+      !window.confirm(
+        `Remove the “${draft.name}” connection? Existing chat history will stay here.`,
+      )
+    )
+      return
     setDeleting(true)
     try {
       await onDelete(draft.id)
@@ -268,8 +301,8 @@ export default function ModelsView({ providers, activeProviderId, preferredProvi
     const readyToDiscover = hasPublicModelCatalog(draft)
       ? true
       : draft.kind === 'openai-compatible'
-      ? Boolean(draft.baseUrl.trim())
-      : Boolean(draft.apiKey.trim())
+        ? Boolean(draft.baseUrl.trim())
+        : Boolean(draft.apiKey.trim())
     if (!readyToDiscover) return
     const timer = window.setTimeout(() => void findModels(), 650)
     return () => {
@@ -282,80 +315,314 @@ export default function ModelsView({ providers, activeProviderId, preferredProvi
     <section className="settings-page endpoint-page">
       <div className="page-heading">
         <h1>Models</h1>
-        <button className="primary-button" onClick={() => editProvider()}><span>＋</span> Connect model</button>
+        <button className="primary-button" onClick={() => editProvider()}>
+          <span>＋</span> Connect model
+        </button>
       </div>
-      {actionError && <p className="model-empty is-error" role="alert">{actionError}</p>}
+      {actionError && (
+        <p className="model-empty is-error" role="alert">
+          {actionError}
+        </p>
+      )}
 
       {providers.length === 0 ? (
         <div className="empty-panel panel">
-          <div className="empty-icon">◈</div><h2>Connect a model</h2><p>Add a model endpoint to start a conversation.</p>
-          <button className="primary-button" onClick={() => editProvider()}>Connect model <span>→</span></button>
+          <div className="empty-icon">◈</div>
+          <h2>Connect a model</h2>
+          <p>Add a model endpoint to start a conversation.</p>
+          <button className="primary-button" onClick={() => editProvider()}>
+            Connect model <span>→</span>
+          </button>
         </div>
       ) : (
         <div className="provider-list">
           {providers.slice(visiblePage * pageSize, (visiblePage + 1) * pageSize).map((provider) => (
-            <ModelCard key={provider.id} provider={provider} selected={activeProviderId === provider.id} isDefault={preferredProviderId === provider.id}
-              using={usingId === provider.id} actionsDisabled={Boolean(usingId)} onUse={() => void useModel(provider.id)} onEdit={() => editProvider(provider)} />
+            <ModelCard
+              key={provider.id}
+              provider={provider}
+              selected={activeProviderId === provider.id}
+              isDefault={preferredProviderId === provider.id}
+              using={usingId === provider.id}
+              actionsDisabled={Boolean(usingId)}
+              onUse={() => void useModel(provider.id)}
+              onEdit={() => editProvider(provider)}
+            />
           ))}
-          {pageCount > 1 && <nav className="provider-pagination" aria-label="Model pages">
-            <button type="button" className="secondary-button" disabled={visiblePage === 0} onClick={() => setPage(visiblePage - 1)}>Previous</button>
-            <span>{visiblePage + 1} / {pageCount}</span>
-            <button type="button" className="secondary-button" disabled={visiblePage === pageCount - 1} onClick={() => setPage(visiblePage + 1)}>Next</button>
-          </nav>}
+          {pageCount > 1 && (
+            <nav className="provider-pagination" aria-label="Model pages">
+              <button
+                type="button"
+                className="secondary-button"
+                disabled={visiblePage === 0}
+                onClick={() => setPage(visiblePage - 1)}
+              >
+                Previous
+              </button>
+              <span>
+                {visiblePage + 1} / {pageCount}
+              </span>
+              <button
+                type="button"
+                className="secondary-button"
+                disabled={visiblePage === pageCount - 1}
+                onClick={() => setPage(visiblePage + 1)}
+              >
+                Next
+              </button>
+            </nav>
+          )}
         </div>
       )}
 
       <AnimatePresence>
         {draft && (
-          <motion.div className="dialog-backdrop" role="presentation" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={(event) => {
-            if (event.target === event.currentTarget) closeEditor()
-          }}>
-            <motion.form className="provider-dialog" role="dialog" aria-modal="true" aria-labelledby="provider-dialog-title" onSubmit={(event) => void saveDraft(event)} initial={{ opacity: 0, y: 12, scale: .985 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 8, scale: .985 }} transition={{ duration: .18 }}>
-              <div className="dialog-heading"><h2 id="provider-dialog-title">{providers.some((item) => item.id === draft.id) ? 'Edit model' : 'Connect model'}</h2><button type="button" className="icon-button dialog-close" aria-label="Close dialog" onClick={closeEditor}>×</button></div>
+          <motion.div
+            className="dialog-backdrop"
+            role="presentation"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) closeEditor()
+            }}
+          >
+            <motion.form
+              className="provider-dialog"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="provider-dialog-title"
+              onSubmit={(event) => void saveDraft(event)}
+              initial={{ opacity: 0, y: 12, scale: 0.985 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 8, scale: 0.985 }}
+              transition={{ duration: 0.18 }}
+            >
+              <div className="dialog-heading">
+                <h2 id="provider-dialog-title">
+                  {providers.some((item) => item.id === draft.id) ? 'Edit model' : 'Connect model'}
+                </h2>
+                <button
+                  type="button"
+                  className="icon-button dialog-close"
+                  aria-label="Close dialog"
+                  onClick={closeEditor}
+                >
+                  ×
+                </button>
+              </div>
               <div className="dialog-tabs" role="tablist" aria-label="Connection settings">
-                <button type="button" role="tab" aria-selected={tab === 'connection'} className={tab === 'connection' ? 'active' : ''} onClick={() => setTab('connection')}>Connection</button>
-                <button type="button" role="tab" aria-selected={tab === 'advanced'} className={tab === 'advanced' ? 'active' : ''} onClick={() => setTab('advanced')}>Advanced</button>
-                <button type="button" role="tab" aria-selected={tab === 'options'} className={tab === 'options' ? 'active' : ''} onClick={() => setTab('options')}>Options</button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === 'connection'}
+                  className={tab === 'connection' ? 'active' : ''}
+                  onClick={() => setTab('connection')}
+                >
+                  Connection
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === 'advanced'}
+                  className={tab === 'advanced' ? 'active' : ''}
+                  onClick={() => setTab('advanced')}
+                >
+                  Advanced
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === 'options'}
+                  className={tab === 'options' ? 'active' : ''}
+                  onClick={() => setTab('options')}
+                >
+                  Options
+                </button>
               </div>
               <div className="dialog-content">
                 <section className="dialog-tab-panel" role="tabpanel" hidden={tab !== 'connection'}>
                   <div className="form-grid">
-                    <ProviderSelect value={draft.kind} onChange={(kind) => {
-                      const currentPresetName = providerDefaults[draft.kind].name
-                      const name = draft.name === currentPresetName || draft.name === 'OpenAI API' ? providerDefaults[kind].name : draft.name
-                      updateDraft({ kind, name, baseUrl: providerDefaults[kind].baseUrl, model: '', modelLabel: '', apiKey: '', headersJson: '{}', optionsJson: '{}' })
-                    }} />
-                    <label className="form-field"><span>API key</span><input type="password" autoComplete="new-password" value={draft.apiKey} onChange={(event) => updateDraft({ apiKey: event.target.value })} placeholder={keyRequired ? 'Enter API key' : 'Optional'} required={keyRequired} /></label>
-                    {draft.kind === 'openai-compatible' && <label className="form-field span-two"><span>Base URL</span><input value={draft.baseUrl} onChange={(event) => updateDraft({ baseUrl: event.target.value })} placeholder="https://api.example.com/v1" required /></label>}
+                    <ProviderSelect
+                      value={draft.kind}
+                      onChange={(kind) => {
+                        const currentPresetName = providerDefaults[draft.kind].name
+                        const name =
+                          draft.name === currentPresetName || draft.name === 'OpenAI API'
+                            ? providerDefaults[kind].name
+                            : draft.name
+                        updateDraft({
+                          kind,
+                          name,
+                          baseUrl: providerDefaults[kind].baseUrl,
+                          model: '',
+                          modelLabel: '',
+                          apiKey: '',
+                          headersJson: '{}',
+                          optionsJson: '{}',
+                        })
+                      }}
+                    />
+                    <label className="form-field">
+                      <span>API key</span>
+                      <input
+                        type="password"
+                        autoComplete="new-password"
+                        value={draft.apiKey}
+                        onChange={(event) => updateDraft({ apiKey: event.target.value })}
+                        placeholder={keyRequired ? 'Enter API key' : 'Optional'}
+                        required={keyRequired}
+                      />
+                    </label>
+                    {draft.kind === 'openai-compatible' && (
+                      <label className="form-field span-two">
+                        <span>Base URL</span>
+                        <input
+                          value={draft.baseUrl}
+                          onChange={(event) => updateDraft({ baseUrl: event.target.value })}
+                          placeholder="https://api.example.com/v1"
+                          required
+                        />
+                      </label>
+                    )}
                     <div className="span-two">
-                      <ModelPicker key={`${draft.kind}:${draft.baseUrl}`} options={options}
+                      <ModelPicker
+                        key={`${draft.kind}:${draft.baseUrl}`}
+                        options={options}
                         selected={draft.model}
                         manual={manualMode}
-                        loading={findingModels} error={findError || (!findingModels && findMessage) ? findMessage : ''}
-                        emptyMessage={!draft.baseUrl.trim() ? 'Enter a base URL.' : keyRequired && !draft.apiKey.trim() && !hasPublicModelCatalog(draft) ? 'Enter an API key to load models.' : ''}
-                        canRefresh={Boolean(draft.baseUrl.trim()) && (!keyRequired || Boolean(draft.apiKey.trim()) || hasPublicModelCatalog(draft))}
-                        onRefresh={() => void findModels()} onSelect={(option) => updateDraft({ model: option.id, modelLabel: option.label })}
+                        loading={findingModels}
+                        error={findError || (!findingModels && findMessage) ? findMessage : ''}
+                        emptyMessage={
+                          !draft.baseUrl.trim()
+                            ? 'Enter a base URL.'
+                            : keyRequired && !draft.apiKey.trim() && !hasPublicModelCatalog(draft)
+                              ? 'Enter an API key to load models.'
+                              : ''
+                        }
+                        canRefresh={
+                          Boolean(draft.baseUrl.trim()) &&
+                          (!keyRequired ||
+                            Boolean(draft.apiKey.trim()) ||
+                            hasPublicModelCatalog(draft))
+                        }
+                        onRefresh={() => void findModels()}
+                        onSelect={(option) =>
+                          updateDraft({ model: option.id, modelLabel: option.label })
+                        }
                         onManualMode={(manual) => {
                           manualModeRef.current = manual
                           setManualMode(manual)
-                          if (!manual && !options.some((option) => option.id === draft.model)) updateDraft({ model: '', modelLabel: '' })
+                          if (!manual && !options.some((option) => option.id === draft.model))
+                            updateDraft({ model: '', modelLabel: '' })
                         }}
-                        onManualChange={(value) => updateDraft({ model: value, modelLabel: value })} />
+                        onManualChange={(value) => updateDraft({ model: value, modelLabel: value })}
+                      />
                     </div>
                   </div>
                 </section>
-                <section className="dialog-tab-panel advanced-panel" role="tabpanel" hidden={tab !== 'advanced'}>
-                  <label className="form-field"><span>Name</span><input value={draft.name} onChange={(event) => updateDraft({ name: event.target.value })} placeholder="Connection name" /></label>
-                  {draft.kind !== 'openai-compatible' && <label className="form-field"><span>Base URL</span><input value={draft.baseUrl} onChange={(event) => updateDraft({ baseUrl: event.target.value })} /></label>}
-                  {usesOpenAiCompatibleApi(draft.kind) && <label className="form-field"><span>Custom headers <em>JSON</em></span><textarea rows={3} value={draft.headersJson} onChange={(event) => updateDraft({ headersJson: event.target.value })} spellCheck={false} /></label>}
+                <section
+                  className="dialog-tab-panel advanced-panel"
+                  role="tabpanel"
+                  hidden={tab !== 'advanced'}
+                >
+                  <label className="form-field">
+                    <span>Name</span>
+                    <input
+                      value={draft.name}
+                      onChange={(event) => updateDraft({ name: event.target.value })}
+                      placeholder="Connection name"
+                    />
+                  </label>
+                  {draft.kind !== 'openai-compatible' && (
+                    <label className="form-field">
+                      <span>Base URL</span>
+                      <input
+                        value={draft.baseUrl}
+                        onChange={(event) => updateDraft({ baseUrl: event.target.value })}
+                      />
+                    </label>
+                  )}
+                  {usesOpenAiCompatibleApi(draft.kind) && (
+                    <label className="form-field">
+                      <span>
+                        Custom headers <em>JSON</em>
+                      </span>
+                      <textarea
+                        rows={3}
+                        value={draft.headersJson}
+                        onChange={(event) => updateDraft({ headersJson: event.target.value })}
+                        spellCheck={false}
+                      />
+                    </label>
+                  )}
                 </section>
-                <section className="dialog-tab-panel advanced-panel" role="tabpanel" hidden={tab !== 'options'}>
-                  <label className="form-field"><span>Request options <em>JSON</em></span><textarea rows={5} value={draft.optionsJson} onChange={(event) => updateDraft({ optionsJson: event.target.value })} spellCheck={false} /></label>
+                <section
+                  className="dialog-tab-panel advanced-panel"
+                  role="tabpanel"
+                  hidden={tab !== 'options'}
+                >
+                  <label className="form-field">
+                    <span>
+                      Request options <em>JSON</em>
+                    </span>
+                    <textarea
+                      rows={5}
+                      value={draft.optionsJson}
+                      onChange={(event) => updateDraft({ optionsJson: event.target.value })}
+                      spellCheck={false}
+                    />
+                  </label>
                 </section>
               </div>
               <div className="dialog-footer">
-                {(checkState === 'success' || checkState === 'error' || saveError) && <div className={`test-feedback ${checkState}`} role={checkState === 'error' || saveError ? 'alert' : 'status'}>{saveError || (checkState === 'success' ? '✓ Connection ready' : checkMessage)}</div>}
-                <div className="dialog-actions"><button type="button" className="secondary-button" aria-busy={checkState === 'testing'} onClick={() => void runConnectionTest()} disabled={checkState === 'testing' || findingModels || !(manualMode ? Boolean(draft.model.trim()) : options.some((option) => option.id === draft.model)) || !draft.baseUrl.trim() || (keyRequired && !draft.apiKey.trim())}>{checkState === 'testing' && <Spinner />}Test connection</button>{providers.some((item) => item.id === draft.id) && <button type="button" className="icon-button dialog-delete" aria-busy={deleting} disabled={deleting} aria-label={`Remove ${draft.name}`} title="Remove model" onClick={() => void removeDraft()}>{deleting ? <Spinner /> : '×'}</button>}<button type="submit" className="primary-button" aria-busy={saving} disabled={!testPassed || saving}>{saving && <Spinner />}Save model</button></div>
+                {(checkState === 'success' || checkState === 'error' || saveError) && (
+                  <div
+                    className={`test-feedback ${checkState}`}
+                    role={checkState === 'error' || saveError ? 'alert' : 'status'}
+                  >
+                    {saveError || (checkState === 'success' ? '✓ Connection ready' : checkMessage)}
+                  </div>
+                )}
+                <div className="dialog-actions">
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    aria-busy={checkState === 'testing'}
+                    onClick={() => void runConnectionTest()}
+                    disabled={
+                      checkState === 'testing' ||
+                      findingModels ||
+                      !(manualMode
+                        ? Boolean(draft.model.trim())
+                        : options.some((option) => option.id === draft.model)) ||
+                      !draft.baseUrl.trim() ||
+                      (keyRequired && !draft.apiKey.trim())
+                    }
+                  >
+                    {checkState === 'testing' && <Spinner />}Test connection
+                  </button>
+                  {providers.some((item) => item.id === draft.id) && (
+                    <button
+                      type="button"
+                      className="icon-button dialog-delete"
+                      aria-busy={deleting}
+                      disabled={deleting}
+                      aria-label={`Remove ${draft.name}`}
+                      title="Remove model"
+                      onClick={() => void removeDraft()}
+                    >
+                      {deleting ? <Spinner /> : '×'}
+                    </button>
+                  )}
+                  <button
+                    type="submit"
+                    className="primary-button"
+                    aria-busy={saving}
+                    disabled={!testPassed || saving}
+                  >
+                    {saving && <Spinner />}Save model
+                  </button>
+                </div>
               </div>
             </motion.form>
           </motion.div>

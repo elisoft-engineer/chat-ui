@@ -5,16 +5,30 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
-    "test": "node --test tests/*.test.mjs",
-    "test:browser": "node tests/browser.mjs",
-    "preview": "vite preview"
+    "build": "tsc -b && vite build && node scripts/copy-licenses.mjs",
+    "preview": "vite preview",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "desktop:dev": "node scripts/desktop-dev.mjs",
+    "desktop:package:linux": "npm run build && node scripts/desktop-package.mjs linux",
+    "desktop:package:win": "npm run build && node scripts/desktop-package.mjs win",
+    "android:sync": "npm run build && node scripts/android-sync.mjs",
+    "release:check": "node scripts/release.mjs check"
   },
-  "dependencies": {
+  "devDependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/cli": "^9.2.1",
+    "@capacitor/core": "^9.2.1",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
     "framer-motion": "^15.0.3",
     "katex": "^0.19.2",
+    "prettier": "^3.10.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-markdown": "^10.1.0",
@@ -22,14 +36,18 @@
     "rehype-katex": "^7.0.1",
     "remark-gfm": "^4.0.1",
     "remark-math": "^6.0.0",
-    "three": "^0.188.0"
-  },
-  "devDependencies": {
-    "@types/react": "^19.3.3",
-    "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.3.1",
-    "playwright-core": "^1.66.1",
+    "three": "^0.188.0",
     "typescript": "^6.0.3",
     "vite": "^8.4.2"
-  }
+  },
+  "description": "A local-first chat workspace for configurable AI model endpoints.",
+  "author": {
+    "name": "Elkana Maina"
+  },
+  "license": "MIT",
+  "main": "electron/main.cjs",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "desktopName": "chat-ui.desktop"
 }

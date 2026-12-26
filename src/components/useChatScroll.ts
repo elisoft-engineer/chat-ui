@@ -1,7 +1,10 @@
 import { useCallback, useLayoutEffect, useRef, useState, type UIEvent } from 'react'
 import type { ChatMessage } from '../types'
 
-export function useChatScroll(conversationId: string | undefined, messages: ChatMessage[] | undefined) {
+export function useChatScroll(
+  conversationId: string | undefined,
+  messages: ChatMessage[] | undefined,
+) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
   const following = useRef(true)

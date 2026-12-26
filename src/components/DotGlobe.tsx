@@ -26,7 +26,17 @@ function sphereCoordinates(count: number): Float32Array {
   return positions
 }
 
-function DotShell({ count, color, animate, onReady }: { count: number; color: string; animate: boolean; onReady?: () => void }) {
+function DotShell({
+  count,
+  color,
+  animate,
+  onReady,
+}: {
+  count: number
+  color: string
+  animate: boolean
+  onReady?: () => void
+}) {
   const globe = useRef<THREE.Group>(null)
   const instances = useRef<THREE.InstancedMesh>(null)
   const ready = useRef(false)
@@ -34,7 +44,17 @@ function DotShell({ count, color, animate, onReady }: { count: number; color: st
   const marker = useMemo(() => new THREE.Object3D(), [])
   const up = useMemo(() => new THREE.Vector3(0, 1, 0), [])
   const geometry = useMemo(() => new THREE.SphereGeometry(0.032, 10, 8), [])
-  const material = useMemo(() => new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.018, roughness: 0.48, metalness: 0.02 }), [color])
+  const material = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color,
+        emissive: color,
+        emissiveIntensity: 0.018,
+        roughness: 0.48,
+        metalness: 0.02,
+      }),
+    [color],
+  )
 
   useLayoutEffect(() => {
     const mesh = instances.current
@@ -76,10 +96,31 @@ export default function DotGlobe({ quality, motion, theme, onReady }: DotGlobePr
   const reduced = motion === 'reduced' || (motion === 'system' && Boolean(systemReducedMotion))
   const animate = !reduced && quality !== 'low'
   const capabilities = navigator as Navigator & { deviceMemory?: number }
-  const limitedDevice = (capabilities.hardwareConcurrency || 8) <= 4 || (capabilities.deviceMemory || 8) <= 4
-  const count = quality === 'low' ? 80 : quality === 'balanced' ? 170 : quality === 'high' ? 260 : limitedDevice ? 110 : 190
-  const pixelRatio = quality === 'low' ? 0.6 : quality === 'balanced' ? 0.85 : quality === 'high' ? 1.2 : limitedDevice ? 0.7 : 0.95
-  const dark = theme === 'dark' || (theme === 'system' && !window.matchMedia('(prefers-color-scheme: light)').matches)
+  const limitedDevice =
+    (capabilities.hardwareConcurrency || 8) <= 4 || (capabilities.deviceMemory || 8) <= 4
+  const count =
+    quality === 'low'
+      ? 80
+      : quality === 'balanced'
+        ? 170
+        : quality === 'high'
+          ? 260
+          : limitedDevice
+            ? 110
+            : 190
+  const pixelRatio =
+    quality === 'low'
+      ? 0.6
+      : quality === 'balanced'
+        ? 0.85
+        : quality === 'high'
+          ? 1.2
+          : limitedDevice
+            ? 0.7
+            : 0.95
+  const dark =
+    theme === 'dark' ||
+    (theme === 'system' && !window.matchMedia('(prefers-color-scheme: light)').matches)
   const color = dark ? '#ffc19b' : '#b43d23'
 
   return (
