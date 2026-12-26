@@ -1,6 +1,7 @@
 import { lazy, Suspense, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import GlobeFallback from './GlobeFallback'
+import GlobeBoundary from './GlobeBoundary'
 import { shortDate } from '../format'
 import type { AppSettings, Conversation, ProviderProfile } from '../types'
 import { useChatScroll } from './useChatScroll'
@@ -181,14 +182,16 @@ export default function ChatView({
                     <GlobeFallback quality={settings.visualQuality} theme={settings.theme} />
                   )}
                   {settings.ambientEffects && settings.visualQuality !== 'low' && (
-                    <Suspense fallback={null}>
-                      <DotGlobe
-                        quality={settings.visualQuality}
-                        motion={settings.motion}
-                        theme={settings.theme}
-                        onReady={() => setGlobeReady(true)}
-                      />
-                    </Suspense>
+                    <GlobeBoundary onFailure={() => setGlobeReady(false)}>
+                      <Suspense fallback={null}>
+                        <DotGlobe
+                          quality={settings.visualQuality}
+                          motion={settings.motion}
+                          theme={settings.theme}
+                          onReady={() => setGlobeReady(true)}
+                        />
+                      </Suspense>
+                    </GlobeBoundary>
                   )}
                 </div>
               </motion.div>

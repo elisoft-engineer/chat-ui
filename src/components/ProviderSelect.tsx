@@ -1,4 +1,12 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+} from 'react'
+import { createPortal } from 'react-dom'
 import type { ProviderKind } from '../types'
 import ProviderMark from './ProviderMark'
 
@@ -22,14 +30,59 @@ export default function ProviderSelect({
 }) {
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(0)
+  const [menuStyle, setMenuStyle] = useState<CSSProperties>({})
   const root = useRef<HTMLDivElement>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
   const list = useRef<HTMLDivElement>(null)
-  const selectedIndex = providers.findIndex((provider) => provider.kind === value)
+  const selectedIndex = Math.max(
+    0,
+    providers.findIndex((provider) => provider.kind === value),
+  )
+
+  useLayoutEffect(() => {
+    if (!open) return
+
+    function positionMenu() {
+      if (!trigger.current) return
+      const rect = trigger.current.getBoundingClientRect()
+      const gap = 6
+      const margin = 12
+      const preferredHeight = Math.min(290, window.innerHeight * 0.38)
+      const below = Math.max(0, window.innerHeight - rect.bottom - gap - margin)
+      const above = Math.max(0, rect.top - gap - margin)
+      const openAbove = below < preferredHeight && above > below
+      const width = Math.min(rect.width, Math.max(0, window.innerWidth - margin * 2))
+
+      setMenuStyle({
+        left: Math.max(margin, Math.min(rect.left, window.innerWidth - width - margin)),
+        width,
+        maxHeight: Math.min(preferredHeight, openAbove ? above : below),
+        ...(openAbove
+          ? { bottom: window.innerHeight - rect.top + gap }
+          : { top: rect.bottom + gap }),
+      })
+    }
+
+    positionMenu()
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(positionMenu)
+    if (trigger.current) observer?.observe(trigger.current)
+    function onScroll(event: Event) {
+      if (event.target !== list.current) positionMenu()
+    }
+    window.addEventListener('resize', positionMenu)
+    window.addEventListener('scroll', onScroll, true)
+    return () => {
+      observer?.disconnect()
+      window.removeEventListener('resize', positionMenu)
+      window.removeEventListener('scroll', onScroll, true)
+    }
+  }, [open])
 
   useEffect(() => {
     if (!open) return
     function dismiss(event: PointerEvent) {
-      if (!root.current?.contains(event.target as Node)) setOpen(false)
+      const target = event.target as Node
+      if (!root.current?.contains(target) && !list.current?.contains(target)) setOpen(false)
     }
     document.addEventListener('pointerdown', dismiss)
     return () => document.removeEventListener('pointerdown', dismiss)
@@ -96,6 +149,7 @@ export default function ProviderSelect({
     <div className="form-field provider-select" ref={root}>
       <span id="provider-select-label">Provider</span>
       <button
+        ref={trigger}
         type="button"
         className="provider-select-trigger"
         role="combobox"
@@ -117,36 +171,39 @@ export default function ProviderSelect({
           <path d="m6 9 6 6 6-6" />
         </svg>
       </button>
-      {open && (
-        <div
-          className="provider-choices"
-          role="listbox"
-          id="provider-choices"
-          aria-labelledby="provider-select-label"
-          ref={list}
-        >
-          {providers.map((provider, index) => (
-            <div
-              key={provider.kind}
-              id={`provider-choice-${provider.kind}`}
-              role="option"
-              aria-selected={value === provider.kind}
-              className={`provider-choice ${active === index ? 'is-active' : ''}`}
-              onMouseDown={(event) => event.preventDefault()}
-              onMouseMove={() => setActive(index)}
-              onClick={() => choose(index)}
-            >
-              <ProviderMark kind={provider.kind} />
-              <span>{provider.label}</span>
-              {value === provider.kind && (
-                <span className="choice-check" aria-hidden="true">
-                  ✓
-                </span>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
+      {open &&
+        createPortal(
+          <div
+            className="provider-choices"
+            style={menuStyle}
+            role="listbox"
+            id="provider-choices"
+            aria-labelledby="provider-select-label"
+            ref={list}
+          >
+            {providers.map((provider, index) => (
+              <div
+                key={provider.kind}
+                id={`provider-choice-${provider.kind}`}
+                role="option"
+                aria-selected={value === provider.kind}
+                className={`provider-choice ${active === index ? 'is-active' : ''}`}
+                onMouseDown={(event) => event.preventDefault()}
+                onMouseMove={() => setActive(index)}
+                onClick={() => choose(index)}
+              >
+                <ProviderMark kind={provider.kind} />
+                <span>{provider.label}</span>
+                {value === provider.kind && (
+                  <span className="choice-check" aria-hidden="true">
+                    ✓
+                  </span>
+                )}
+              </div>
+            ))}
+          </div>,
+          root.current?.closest('.app-shell') ?? document.body,
+        )}
     </div>
   )
 }

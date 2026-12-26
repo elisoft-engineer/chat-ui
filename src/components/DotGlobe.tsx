@@ -3,6 +3,7 @@ import { Canvas, useFrame } from '@react-three/fiber'
 import { useReducedMotion } from 'framer-motion'
 import * as THREE from 'three'
 import type { MotionPreference, VisualQuality, ColorTheme } from '../types'
+import { useDarkTheme } from '../useDarkTheme'
 
 interface DotGlobeProps {
   quality: VisualQuality
@@ -29,11 +30,13 @@ function sphereCoordinates(count: number): Float32Array {
 function DotShell({
   count,
   color,
+  lightTheme,
   animate,
   onReady,
 }: {
   count: number
   color: string
+  lightTheme: boolean
   animate: boolean
   onReady?: () => void
 }) {
@@ -50,10 +53,10 @@ function DotShell({
         color,
         emissive: color,
         emissiveIntensity: 0.018,
-        roughness: 0.48,
-        metalness: 0.02,
+        roughness: lightTheme ? 0.28 : 0.48,
+        metalness: lightTheme ? 0.1 : 0.02,
       }),
-    [color],
+    [color, lightTheme],
   )
 
   useLayoutEffect(() => {
@@ -68,7 +71,7 @@ function DotShell({
     }
     mesh.instanceMatrix.needsUpdate = true
     mesh.computeBoundingSphere()
-  }, [count, marker, positions, up])
+  }, [count, marker, material, positions, up])
 
   useFrame((_, delta) => {
     if (!ready.current) {
@@ -79,15 +82,18 @@ function DotShell({
   })
 
   return (
-    <group ref={globe} rotation={[-0.12, -0.35, 0.04]}>
-      <ambientLight intensity={0.62} />
-      <directionalLight position={[-2, 3, 4]} intensity={1.3} />
-      <mesh>
-        <sphereGeometry args={[1.215, 24, 18]} />
-        <meshBasicMaterial colorWrite={false} depthWrite />
-      </mesh>
-      <instancedMesh ref={instances} args={[geometry, material, count]} />
-    </group>
+    <>
+      <ambientLight intensity={lightTheme ? 0.7 : 0.62} />
+      <directionalLight position={[-2, 3, 4]} intensity={lightTheme ? 1.9 : 1.3} />
+      {lightTheme && <directionalLight position={[3, 1, -2]} intensity={0.65} color="#ffd3a5" />}
+      <group ref={globe} rotation={[-0.12, -0.35, 0.04]}>
+        <mesh renderOrder={-1}>
+          <sphereGeometry args={[1.215, 24, 18]} />
+          <meshBasicMaterial colorWrite={false} depthWrite />
+        </mesh>
+        <instancedMesh ref={instances} args={[geometry, material, count]} />
+      </group>
+    </>
   )
 }
 
@@ -118,10 +124,8 @@ export default function DotGlobe({ quality, motion, theme, onReady }: DotGlobePr
           : limitedDevice
             ? 0.7
             : 0.95
-  const dark =
-    theme === 'dark' ||
-    (theme === 'system' && !window.matchMedia('(prefers-color-scheme: light)').matches)
-  const color = dark ? '#ffc19b' : '#b43d23'
+  const dark = useDarkTheme(theme)
+  const color = dark ? '#ffc19b' : '#d45230'
 
   return (
     <Canvas
@@ -133,7 +137,13 @@ export default function DotGlobe({ quality, motion, theme, onReady }: DotGlobePr
       fallback={null}
       aria-hidden="true"
     >
-      <DotShell count={count} color={color} animate={animate} onReady={onReady} />
+      <DotShell
+        count={count}
+        color={color}
+        lightTheme={!dark}
+        animate={animate}
+        onReady={onReady}
+      />
     </Canvas>
   )
 }

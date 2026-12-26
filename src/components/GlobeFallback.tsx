@@ -1,5 +1,6 @@
-import { useMemo } from 'react'
+import { useId, useMemo } from 'react'
 import type { ColorTheme, VisualQuality } from '../types'
+import { useDarkTheme } from '../useDarkTheme'
 
 interface GlobeFallbackProps {
   quality: VisualQuality
@@ -7,6 +8,7 @@ interface GlobeFallbackProps {
 }
 
 export default function GlobeFallback({ quality, theme }: GlobeFallbackProps) {
+  const gradientId = `globe-dot-${useId().replace(/:/g, '')}`
   const count = quality === 'low' ? 64 : quality === 'high' ? 150 : 112
   const dots = useMemo(() => {
     const result: Array<{ x: number; y: number; radius: number; opacity: number }> = []
@@ -31,10 +33,7 @@ export default function GlobeFallback({ quality, theme }: GlobeFallbackProps) {
     }
     return result
   }, [count])
-  const dark =
-    theme === 'dark' ||
-    (theme === 'system' && !window.matchMedia('(prefers-color-scheme: light)').matches)
-  const ink = dark ? '#ffc19b' : '#b43d23'
+  const dark = useDarkTheme(theme)
   const rim = dark ? '#55574c' : '#c8c4b8'
 
   return (
@@ -44,6 +43,14 @@ export default function GlobeFallback({ quality, theme }: GlobeFallbackProps) {
       role="img"
       aria-label="A globe made from plotted points"
     >
+      <defs>
+        <radialGradient id={gradientId} cx="30%" cy="24%" r="78%">
+          <stop offset="0%" stopColor={dark ? '#ffe6cc' : '#ffd0a0'} />
+          <stop offset="35%" stopColor={dark ? '#ffc19b' : '#e76c43'} />
+          <stop offset="72%" stopColor={dark ? '#d78161' : '#b83e25'} />
+          <stop offset="100%" stopColor={dark ? '#98543e' : '#80301f'} />
+        </radialGradient>
+      </defs>
       <circle
         cx="120"
         cy="108"
@@ -59,7 +66,7 @@ export default function GlobeFallback({ quality, theme }: GlobeFallbackProps) {
           cx={dot.x}
           cy={dot.y}
           r={dot.radius}
-          fill={ink}
+          fill={`url(#${gradientId})`}
           fillOpacity={dot.opacity}
         />
       ))}

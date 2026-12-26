@@ -50,6 +50,7 @@ export interface Conversation {
 }
 
 export interface AppSettings {
+  workspaceName?: string
   theme: ColorTheme
   visualQuality: VisualQuality
   motion: MotionPreference

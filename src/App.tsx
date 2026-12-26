@@ -365,6 +365,12 @@ export default function App() {
         activeId={activeId}
         providers={providers}
         activeProvider={activeProvider}
+        workspaceName={settings.workspaceName || 'Local workspace'}
+        onRenameWorkspace={async (workspaceName) => {
+          const next = { ...settings, workspaceName }
+          await saveSettings(next)
+          setSettings(next)
+        }}
         onHome={goHome}
         onNewConversation={() => void createConversation()}
         onSelectConversation={selectConversation}

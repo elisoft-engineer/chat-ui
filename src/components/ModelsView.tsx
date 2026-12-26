@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   discoverModels,
@@ -374,7 +375,7 @@ export default function ModelsView({
         </div>
       )}
 
-      <AnimatePresence>
+      <DialogPresence>
         {draft && (
           <motion.div
             className="dialog-backdrop"
@@ -627,7 +628,14 @@ export default function ModelsView({
             </motion.form>
           </motion.div>
         )}
-      </AnimatePresence>
+      </DialogPresence>
     </section>
+  )
+}
+
+function DialogPresence({ children }: { children: ReactNode }) {
+  return createPortal(
+    <AnimatePresence>{children}</AnimatePresence>,
+    document.querySelector('.app-shell') ?? document.body,
   )
 }

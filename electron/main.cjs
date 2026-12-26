@@ -1,4 +1,4 @@
-const { app, BrowserWindow } = require('electron')
+const { app, BrowserWindow, Menu } = require('electron')
 const path = require('node:path')
 
 function createWindow() {
@@ -8,6 +8,7 @@ function createWindow() {
     minWidth: 360,
     minHeight: 480,
     title: 'Chat UI',
+    autoHideMenuBar: true,
     backgroundColor: '#19231e',
     icon: path.join(__dirname, '../assets/icon.png'),
   })
@@ -20,6 +21,7 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
+  Menu.setApplicationMenu(null)
   createWindow()
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()

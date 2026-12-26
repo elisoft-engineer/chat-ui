@@ -1,6 +1,7 @@
 import { shortDate } from '../format'
 import type { Conversation, ProviderProfile } from '../types'
 import Spinner from './Spinner'
+import WorkspaceMenu from './WorkspaceMenu'
 
 export type AppPage = 'chat' | 'models' | 'settings'
 
@@ -13,6 +14,8 @@ interface SidebarProps {
   activeId: string | null
   providers: ProviderProfile[]
   activeProvider: ProviderProfile | null
+  workspaceName: string
+  onRenameWorkspace: (name: string) => Promise<void>
   onHome: () => void
   onNewConversation: () => void
   onSelectConversation: (conversation: Conversation) => void
@@ -31,6 +34,8 @@ export default function Sidebar({
   activeId,
   providers,
   activeProvider,
+  workspaceName,
+  onRenameWorkspace,
   onHome,
   onNewConversation,
   onSelectConversation,
@@ -154,14 +159,11 @@ export default function Sidebar({
             <span className="nav-label">Settings</span>
             <span className="nav-tail">⌘ ,</span>
           </button>
-          <div className="profile-chip">
-            <div className="profile-avatar">C</div>
-            <div>
-              <strong>Local workspace</strong>
-              <small>Personal</small>
-            </div>
-            <span className="profile-more">•••</span>
-          </div>
+          <WorkspaceMenu
+            name={workspaceName}
+            onRename={onRenameWorkspace}
+            onNavigate={onNavigate}
+          />
         </div>
       </aside>
       <button type="button" className="mobile-shade" aria-label="Close sidebar" onClick={onClose} />
