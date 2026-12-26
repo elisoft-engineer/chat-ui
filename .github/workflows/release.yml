@@ -116,6 +116,13 @@ jobs:
         run: |
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" release-assets/* --clobber
+            if [[ "$GITHUB_REF_NAME" == *-preview.* ]]; then
+              gh release edit "$GITHUB_REF_NAME" --prerelease
+            fi
           else
-            gh release create "$GITHUB_REF_NAME" release-assets/* --verify-tag --generate-notes
+            flags=()
+            if [[ "$GITHUB_REF_NAME" == *-preview.* ]]; then
+              flags+=(--prerelease)
+            fi
+            gh release create "$GITHUB_REF_NAME" release-assets/* --verify-tag --generate-notes "${flags[@]}"
           fi

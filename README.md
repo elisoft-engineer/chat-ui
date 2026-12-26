@@ -66,7 +66,7 @@ On Windows, use `gradlew.bat assembleRelease`. The release APK is written to `an
 
 ## GitHub releases
 
-The [release workflow](.github/workflows/release.yml) builds a Debian package, Windows MSI, and unsigned Android release APK when a `vX.Y.Z` tag is pushed. It checks that the tag matches the version in `package.json` and publishes the artifacts to a GitHub release after all builds succeed. Desktop installers are unsigned by default. Desktop packages use the Chat UI icon, product name, and Elkana Maina as the publisher or maintainer. The Windows MSI includes the app icon for its shortcuts and installed-app entry.
+The [release workflow](.github/workflows/release.yml) builds a Debian package, Windows MSI, and unsigned Android release APK when a `vX.Y.Z` or `vX.Y.Z-preview.N` tag is pushed. It checks that the tag matches the version in `package.json` and publishes the artifacts to a GitHub release after all builds succeed. Preview tags are marked as prereleases. Desktop installers are unsigned by default. Desktop packages use the Chat UI icon, product name, and Elkana Maina as the publisher or maintainer. The Windows MSI includes the app icon for its shortcuts and installed-app entry.
 
 To release a new version:
 
@@ -79,7 +79,9 @@ git tag v0.2.0
 git push origin v0.2.0
 ```
 
-Android reads its version from `package.json`. Release APKs are unsigned, so prepare a signed build before distributing them to users.
+For the first preview, the version is `0.1.0-preview.1` and the matching tag is `v0.1.0-preview.1`. Preview numbers range from 1 to 98. Windows MSI uses the numeric base version, so previews and the final release share the same MSI version.
+
+Android reads its version from `package.json` and assigns previews lower version codes than the final release. Release APKs are unsigned, so prepare a signed build before distributing them to users.
 
 ## Project structure
 

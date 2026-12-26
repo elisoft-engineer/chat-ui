@@ -1,7 +1,19 @@
 apply plugin: 'com.android.application'
 
 def packageMetadata = new groovy.json.JsonSlurper().parse(rootProject.file('../package.json'))
-def versionParts = packageMetadata.version.tokenize('.').collect { it as int }
+def versionMatch = packageMetadata.version =~ /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-preview\.([1-9]\d*))?$/
+if (!versionMatch.matches()) {
+    throw new GradleException("Use X.Y.Z or X.Y.Z-preview.N for the release version.")
+}
+def major = versionMatch[0][1].toLong()
+def minor = versionMatch[0][2].toLong()
+def patch = versionMatch[0][3].toLong()
+def preview = versionMatch[0][4] == null ? null : versionMatch[0][4].toLong()
+def stage = preview == null ? 99L : preview
+def appVersionCode = major * 100000000L + minor * 100000L + patch * 100L + stage
+if (major > 255 || minor > 255 || patch > 999 || (preview != null && preview > 98) || appVersionCode > 2100000000L) {
+    throw new GradleException("Version exceeds the supported installer or Android version range.")
+}
 
 def androidxAppCompatVersion = rootProject.ext.androidxAppCompatVersion
 def androidxCoordinatorLayoutVersion = rootProject.ext.androidxCoordinatorLayoutVersion
@@ -14,7 +26,7 @@ android {
         applicationId "com.elkanamaina.chatui"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode versionParts[0] * 1000000 + versionParts[1] * 1000 + versionParts[2] + 1
+        versionCode appVersionCode.toInteger()
         versionName packageMetadata.version
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
