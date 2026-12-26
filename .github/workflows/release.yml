@@ -1,0 +1,121 @@
+name: Release packages
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Validate release tag
+        run: node scripts/release.mjs check "$GITHUB_REF_NAME"
+
+  desktop:
+    needs: prepare
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: linux
+            extension: deb
+          - os: windows-latest
+            target: win
+            extension: msi
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Build desktop package
+        run: npm run desktop:package:${{ matrix.target }}
+      - name: Verify Windows installer branding
+        if: matrix.target == 'win'
+        shell: pwsh
+        run: ./scripts/check-msi-branding.ps1
+      - name: Verify Debian desktop icon
+        if: matrix.target == 'linux'
+        shell: bash
+        run: |
+          dpkg-deb --contents release/*.deb > "$RUNNER_TEMP/deb-contents.txt"
+          grep -F './usr/share/applications/chat-ui.desktop' "$RUNNER_TEMP/deb-contents.txt"
+          grep -F './usr/share/icons/hicolor/512x512/apps/chat-ui.png' "$RUNNER_TEMP/deb-contents.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.target }}
+          path: release/*.${{ matrix.extension }}
+          if-no-files-found: error
+
+  android:
+    needs: prepare
+    runs-on: ubuntu-latest
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      CAP_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: gradle
+      - name: Install Android SDK components
+        run: sdkmanager "platforms;android-37" "build-tools;36.0.0"
+      - run: npm ci
+      - run: npm run android:sync
+      - name: Build Android release APK
+        working-directory: android
+        run: ./gradlew assembleRelease
+      - name: Verify Android app branding
+        shell: bash
+        run: |
+          "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging android/app/build/outputs/apk/release/app-release-unsigned.apk > "$RUNNER_TEMP/apk-badging.txt"
+          grep -F "package: name='com.elkanamaina.chatui'" "$RUNNER_TEMP/apk-badging.txt"
+          grep -E "application: label='Chat UI' icon='[^']+'" "$RUNNER_TEMP/apk-badging.txt"
+      - run: node scripts/release.mjs android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: release/*.apk
+          if-no-files-found: error
+
+  publish:
+    needs: [desktop, android]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" release-assets/* --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" release-assets/* --verify-tag --generate-notes
+          fi
