@@ -54,7 +54,7 @@ Artifacts go to `release/`. Debian packaging needs a project URL for package met
 
 ### Android
 
-Android uses Capacitor to package the web build in a native WebView. Use JDK 25 LTS and install the Android SDK with platform 37.0 and build tools 36.0.0. A later LTS JDK can be used when supported by the project’s Gradle and Android Gradle Plugin versions. Set `JAVA_HOME` to the JDK and `ANDROID_HOME` to the SDK location. See the [Gradle Java compatibility matrix](https://docs.gradle.org/current/userguide/compatibility.html) before upgrading Java.
+Android uses Capacitor to package the web build in a native WebView and supports Android 10 (API 29) or newer. Use JDK 25 LTS and install the Android SDK with platform 37.0 and build tools 36.0.0. A later LTS JDK can be used when supported by the project’s Gradle and Android Gradle Plugin versions. Set `JAVA_HOME` to the JDK and `ANDROID_HOME` to the SDK location. See the [Gradle Java compatibility matrix](https://docs.gradle.org/current/userguide/compatibility.html) before upgrading Java.
 
 ```sh
 npm run android:sync
@@ -79,7 +79,7 @@ git tag v0.2.0
 git push origin v0.2.0
 ```
 
-The current preview version is `0.1.0-preview.3` and the matching tag is `v0.1.0-preview.3`. Preview numbers range from 1 to 98. Windows MSI uses the numeric base version, so previews and the final release share the same MSI version.
+The current preview version is `0.1.0-preview.4` and the matching tag is `v0.1.0-preview.4`. Preview numbers range from 1 to 98. Windows MSI uses the numeric base version, so previews and the final release share the same MSI version.
 
 Android reads its version from `package.json` and assigns previews lower version codes than the final release. Release APKs are unsigned, so prepare a signed build before distributing them to users.
 
