@@ -10,10 +10,11 @@ $database = $installer.OpenDatabase($packages[0].FullName, 0)
 
 function Get-MsiProperty([string]$Name) {
     $view = $database.OpenView("SELECT ``Value`` FROM ``Property`` WHERE ``Property`` = '$Name'")
-    $view.Execute()
+    [void]$view.Execute()
     $record = $view.Fetch()
-    if ($null -eq $record) { return $null }
-    return $record.StringData(1)
+    $value = if ($null -ne $record) { [string]$record.StringData(1) } else { $null }
+    [void]$view.Close()
+    return $value
 }
 
 if ((Get-MsiProperty 'ProductName') -ne 'Chat UI') {
@@ -27,10 +28,13 @@ if ([string]::IsNullOrWhiteSpace($icon)) {
     throw 'The MSI does not reference an app icon.'
 }
 $view = $database.OpenView('SELECT `Name` FROM `Icon`')
-$view.Execute()
-$found = $false
+[void]$view.Execute()
+$iconNames = @()
 while ($null -ne ($record = $view.Fetch())) {
-    if ($record.StringData(1) -eq $icon) { $found = $true }
+    $iconNames += [string]$record.StringData(1)
 }
-if (-not $found) { throw 'The MSI app icon is not embedded.' }
+[void]$view.Close()
+if ($iconNames -notcontains $icon) {
+    throw "MSI icon reference '$icon' was not found in the Icon table. Entries: $($iconNames -join ', ')"
+}
 Write-Host 'MSI branding verified.'

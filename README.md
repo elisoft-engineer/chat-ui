@@ -79,7 +79,7 @@ git tag v0.2.0
 git push origin v0.2.0
 ```
 
-For the first preview, the version is `0.1.0-preview.1` and the matching tag is `v0.1.0-preview.1`. Preview numbers range from 1 to 98. Windows MSI uses the numeric base version, so previews and the final release share the same MSI version.
+The current preview version is `0.1.0-preview.2` and the matching tag is `v0.1.0-preview.2`. Preview numbers range from 1 to 98. Windows MSI uses the numeric base version, so previews and the final release share the same MSI version.
 
 Android reads its version from `package.json` and assigns previews lower version codes than the final release. Release APKs are unsigned, so prepare a signed build before distributing them to users.
 
