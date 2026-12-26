@@ -5,6 +5,7 @@ import type { ModelOption, ProviderKind, ProviderProfile } from '../types'
 import ModelPicker from './ModelPicker'
 import Spinner from './Spinner'
 import ModelCard from './ModelCard'
+import ProviderSelect from './ProviderSelect'
 
 interface ModelsViewProps {
   providers: ProviderProfile[]
@@ -319,21 +320,11 @@ export default function ModelsView({ providers, activeProviderId, preferredProvi
               <div className="dialog-content">
                 <section className="dialog-tab-panel" role="tabpanel" hidden={tab !== 'connection'}>
                   <div className="form-grid">
-                    <label className="form-field"><span>Provider</span><select value={draft.kind} onChange={(event) => {
-                      const kind = event.target.value as ProviderKind
+                    <ProviderSelect value={draft.kind} onChange={(kind) => {
                       const currentPresetName = providerDefaults[draft.kind].name
                       const name = draft.name === currentPresetName || draft.name === 'OpenAI API' ? providerDefaults[kind].name : draft.name
                       updateDraft({ kind, name, baseUrl: providerDefaults[kind].baseUrl, model: '', modelLabel: '', apiKey: '', headersJson: '{}', optionsJson: '{}' })
-                    }}>
-                      <option value="openai">OpenAI</option>
-                      <option value="openrouter">OpenRouter</option>
-                      <option value="anthropic">Anthropic</option>
-                      <option value="gemini">Google AI Studio · Gemini</option>
-                      <option value="groq">Groq</option>
-                      <option value="mistral">Mistral</option>
-                      <option value="deepseek">DeepSeek</option>
-                      <option value="openai-compatible">Custom OpenAI-compatible</option>
-                    </select></label>
+                    }} />
                     <label className="form-field"><span>API key</span><input type="password" autoComplete="new-password" value={draft.apiKey} onChange={(event) => updateDraft({ apiKey: event.target.value })} placeholder={keyRequired ? 'Enter API key' : 'Optional'} required={keyRequired} /></label>
                     {draft.kind === 'openai-compatible' && <label className="form-field span-two"><span>Base URL</span><input value={draft.baseUrl} onChange={(event) => updateDraft({ baseUrl: event.target.value })} placeholder="https://api.example.com/v1" required /></label>}
                     <div className="span-two">
