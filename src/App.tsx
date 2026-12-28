@@ -10,9 +10,10 @@ import {
   saveConversation,
   saveProvider,
   saveSettings,
+  setConversationTitle,
 } from './storage'
 import { streamReply } from './providers'
-import { conversationTitle } from './format'
+import { generateTitle } from './generateTitle'
 import ChatView from './components/ChatView'
 import ModelsView from './components/ModelsView'
 import SettingsView from './components/SettingsView'
@@ -40,6 +41,7 @@ export default function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const abortRef = useRef<AbortController | null>(null)
+  const titleRequests = useRef(new Set<string>())
 
   useEffect(() => {
     let mounted = true
@@ -125,7 +127,18 @@ export default function App() {
   function patchConversation(id: string, patch: Partial<Conversation>) {
     setConversations((current) =>
       current
-        .map((item) => (item.id === id ? { ...item, ...patch } : item))
+        .map((item) =>
+          item.id === id
+            ? {
+                ...item,
+                ...patch,
+                title:
+                  patch.title === 'New chat' && item.title !== 'New chat'
+                    ? item.title
+                    : (patch.title ?? item.title),
+              }
+            : item,
+        )
         .sort((a, b) => b.updatedAt - a.updatedAt),
     )
   }
@@ -196,6 +209,31 @@ export default function App() {
     if (!provider) return
     await persistSettings({ ...settings, preferredProviderId: provider.id })
     if (activeConversation) await chooseProvider(provider.id)
+  }
+
+  function queueTitle(conversation: Conversation, provider: ProviderProfile) {
+    if (conversation.title !== 'New chat' || titleRequests.current.has(conversation.id)) return
+    const user = conversation.messages.find((message) => message.role === 'user')
+    const reply = conversation.messages.find(
+      (message) => message.role === 'assistant' && !message.status && message.content.trim(),
+    )
+    if (!user || !reply) return
+    titleRequests.current.add(conversation.id)
+    void (async () => {
+      try {
+        const title = await generateTitle(provider, user.content, reply.content)
+        if (!title || title === 'New chat') return
+        if (await setConversationTitle(conversation.id, title)) {
+          setConversations((current) =>
+            current.map((item) =>
+              item.id === conversation.id && item.title === 'New chat' ? { ...item, title } : item,
+            ),
+          )
+        }
+      } catch {
+        // The conversation remains usable if local storage is unavailable.
+      }
+    })()
   }
 
   async function submitMessage(event: FormEvent<HTMLFormElement>) {
@@ -270,23 +308,20 @@ export default function App() {
       }
       const finished = {
         ...nextConversation,
-        title:
-          nextConversation.title === 'New chat' && accumulated.trim()
-            ? conversationTitle(
-                nextConversation.messages.find((message) => message.role === 'user')?.content ??
-                  text,
-                accumulated,
-              )
-            : nextConversation.title,
         messages: nextConversation.messages.map((message) =>
           message.id === assistantMessage.id ? completedAssistant : message,
         ),
         updatedAt: Date.now(),
       }
       setConversations((current) =>
-        current.map((item) => (item.id === finished.id ? finished : item)),
+        current.map((item) =>
+          item.id === finished.id
+            ? { ...finished, title: item.title === 'New chat' ? finished.title : item.title }
+            : item,
+        ),
       )
       await saveConversation(finished)
+      queueTitle(finished, activeProvider)
     } catch (cause) {
       const isAborted = controller.signal.aborted
       const message = cause instanceof Error ? cause.message : 'The request failed.'
@@ -303,7 +338,13 @@ export default function App() {
           candidate.id === assistantMessage.id ? failedAssistant : candidate,
         ),
       }
-      setConversations((current) => current.map((item) => (item.id === failed.id ? failed : item)))
+      setConversations((current) =>
+        current.map((item) =>
+          item.id === failed.id
+            ? { ...failed, title: item.title === 'New chat' ? failed.title : item.title }
+            : item,
+        ),
+      )
       await saveConversation(failed)
     } finally {
       abortRef.current = null
