@@ -86,7 +86,7 @@ export default function ChatView({
                     <div className="message-meta">
                       <strong>
                         {message.role === 'assistant'
-                          ? (activeProvider?.name ?? 'Assistant')
+                          ? message.modelName || activeConversation.model || 'Assistant'
                           : message.role === 'user'
                             ? 'You'
                             : 'System'}
