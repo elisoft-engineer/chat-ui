@@ -61,9 +61,42 @@ export async function listConversations(): Promise<Conversation[]> {
 
 export async function saveConversation(conversation: Conversation): Promise<void> {
   const db = await database()
-  await requestResult(
-    db.transaction(CONVERSATIONS, 'readwrite').objectStore(CONVERSATIONS).put(conversation),
-  )
+  await new Promise<void>((resolve, reject) => {
+    const transaction = db.transaction(CONVERSATIONS, 'readwrite')
+    const store = transaction.objectStore(CONVERSATIONS)
+    const existing = store.get(conversation.id) as IDBRequest<Conversation | undefined>
+    existing.onsuccess = () => {
+      const title = existing.result?.title
+      store.put(
+        conversation.title === 'New chat' && title && title !== 'New chat'
+          ? { ...conversation, title }
+          : conversation,
+      )
+    }
+    transaction.oncomplete = () => resolve()
+    transaction.onerror = () =>
+      reject(transaction.error ?? new Error('Could not save conversation.'))
+    transaction.onabort = () =>
+      reject(transaction.error ?? new Error('Conversation save was aborted.'))
+  })
+}
+
+export async function setConversationTitle(id: string, title: string): Promise<boolean> {
+  const db = await database()
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(CONVERSATIONS, 'readwrite')
+    const store = transaction.objectStore(CONVERSATIONS)
+    const request = store.get(id) as IDBRequest<Conversation | undefined>
+    let changed = false
+    request.onsuccess = () => {
+      if (!request.result || request.result.title !== 'New chat') return
+      store.put({ ...request.result, title })
+      changed = true
+    }
+    transaction.oncomplete = () => resolve(changed)
+    transaction.onerror = () => reject(transaction.error ?? new Error('Could not save title.'))
+    transaction.onabort = () => reject(transaction.error ?? new Error('Title save was aborted.'))
+  })
 }
 
 export async function removeConversation(id: string): Promise<void> {
