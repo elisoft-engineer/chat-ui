@@ -35,6 +35,7 @@ export interface ChatMessage {
   role: MessageRole
   content: string
   createdAt: number
+  modelName?: string
   status?: 'streaming' | 'stopped' | 'error'
   error?: string
 }
