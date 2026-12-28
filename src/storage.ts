@@ -69,7 +69,7 @@ export async function saveConversation(conversation: Conversation): Promise<void
       const title = existing.result?.title
       store.put(
         conversation.title === 'New chat' && title && title !== 'New chat'
-          ? { ...conversation, title }
+          ? { ...conversation, title, pendingTitle: undefined }
           : conversation,
       )
     }
@@ -90,7 +90,7 @@ export async function setConversationTitle(id: string, title: string): Promise<b
     let changed = false
     request.onsuccess = () => {
       if (!request.result || request.result.title !== 'New chat') return
-      store.put({ ...request.result, title })
+      store.put({ ...request.result, title, pendingTitle: undefined })
       changed = true
     }
     transaction.oncomplete = () => resolve(changed)

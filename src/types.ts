@@ -43,6 +43,7 @@ export interface ChatMessage {
 export interface Conversation {
   id: string
   title: string
+  pendingTitle?: string
   providerId: string
   model: string
   messages: ChatMessage[]

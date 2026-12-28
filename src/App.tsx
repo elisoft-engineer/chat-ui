@@ -14,6 +14,7 @@ import {
 } from './storage'
 import { streamReply } from './providers'
 import { generateTitle } from './generateTitle'
+import { conversationTitle } from './format'
 import ChatView from './components/ChatView'
 import ModelsView from './components/ModelsView'
 import SettingsView from './components/SettingsView'
@@ -49,17 +50,22 @@ export default function App() {
       .then(async ([savedProviders, savedConversations, savedSettings]) => {
         const recoveredConversations = savedConversations.map((conversation) => ({
           ...conversation,
+          ...(conversation.title === 'New chat' && conversation.pendingTitle
+            ? { title: conversation.pendingTitle, pendingTitle: undefined }
+            : {}),
           messages: conversation.messages.map((message) =>
             message.status === 'streaming' ? { ...message, status: 'stopped' as const } : message,
           ),
         }))
         await Promise.all(
           recoveredConversations
-            .filter((conversation, index) =>
-              conversation.messages.some(
-                (message, messageIndex) =>
-                  message !== savedConversations[index].messages[messageIndex],
-              ),
+            .filter(
+              (conversation, index) =>
+                conversation.title !== savedConversations[index].title ||
+                conversation.messages.some(
+                  (message, messageIndex) =>
+                    message !== savedConversations[index].messages[messageIndex],
+                ),
             )
             .map(saveConversation),
         )
@@ -226,7 +232,9 @@ export default function App() {
         if (await setConversationTitle(conversation.id, title)) {
           setConversations((current) =>
             current.map((item) =>
-              item.id === conversation.id && item.title === 'New chat' ? { ...item, title } : item,
+              item.id === conversation.id && item.title === 'New chat'
+                ? { ...item, title, pendingTitle: undefined }
+                : item,
             ),
           )
         }
@@ -306,8 +314,21 @@ export default function App() {
         content: accumulated,
         status: undefined,
       }
+      const hadSuccessfulReply = conversation.messages.some(
+        (message) => message.role === 'assistant' && !message.status && message.content.trim(),
+      )
+      const fallbackTitle = conversationTitle(
+        nextConversation.messages.find((message) => message.role === 'user')?.content ?? text,
+        accumulated,
+      )
       const finished = {
         ...nextConversation,
+        pendingTitle:
+          !hadSuccessfulReply && nextConversation.title === 'New chat' && accumulated.trim()
+            ? fallbackTitle === 'New chat'
+              ? 'Conversation'
+              : fallbackTitle
+            : nextConversation.pendingTitle,
         messages: nextConversation.messages.map((message) =>
           message.id === assistantMessage.id ? completedAssistant : message,
         ),
@@ -321,7 +342,7 @@ export default function App() {
         ),
       )
       await saveConversation(finished)
-      queueTitle(finished, activeProvider)
+      if (!hadSuccessfulReply && accumulated.trim()) queueTitle(finished, activeProvider)
     } catch (cause) {
       const isAborted = controller.signal.aborted
       const message = cause instanceof Error ? cause.message : 'The request failed.'
