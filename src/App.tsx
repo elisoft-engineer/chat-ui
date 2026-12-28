@@ -12,6 +12,7 @@ import {
   saveSettings,
 } from './storage'
 import { streamReply } from './providers'
+import { conversationTitle } from './format'
 import ChatView from './components/ChatView'
 import ModelsView from './components/ModelsView'
 import SettingsView from './components/SettingsView'
@@ -222,15 +223,11 @@ export default function App() {
       role: 'assistant',
       content: '',
       createdAt: now,
+      modelName: activeProvider.modelLabel?.trim() || activeProvider.model.trim() || 'Assistant',
       status: 'streaming',
     }
-    const title =
-      conversation.messages.length === 0
-        ? text.replace(/\s+/g, ' ').slice(0, 52) || 'New chat'
-        : conversation.title
     const nextConversation: Conversation = {
       ...conversation,
-      title,
       providerId: activeProvider.id,
       model: activeProvider.model,
       messages: [...conversation.messages, userMessage, assistantMessage],
@@ -273,6 +270,14 @@ export default function App() {
       }
       const finished = {
         ...nextConversation,
+        title:
+          nextConversation.title === 'New chat' && accumulated.trim()
+            ? conversationTitle(
+                nextConversation.messages.find((message) => message.role === 'user')?.content ??
+                  text,
+                accumulated,
+              )
+            : nextConversation.title,
         messages: nextConversation.messages.map((message) =>
           message.id === assistantMessage.id ? completedAssistant : message,
         ),
